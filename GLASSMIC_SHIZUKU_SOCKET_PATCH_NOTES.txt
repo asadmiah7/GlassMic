@@ -1,0 +1,19 @@
+GlassMic Shizuku Socket Transport Patch
+=======================================
+
+Changes:
+- Root AudioPolicy continues to use its existing private FIFO transport and UID 0 helper mode.
+- Shizuku mode no longer creates a FIFO under app-private storage or /data/local/tmp.
+- The app opens a loopback-only TCP server on 127.0.0.1 with an ephemeral port and a random 256-bit session token.
+- The Shizuku app_process helper (UID 2000) connects to that server and authenticates before PCM transfer.
+- SharedPcmPublisher now writes through a generic OutputStream/Closeable consumer while retaining the original ParcelFileDescriptor/FIFO entry point.
+- PCM framing remains big-endian int64 epoch + int32 payload length + PCM16 LE mono 48 kHz.
+- AudioPolicyMain still checks MODIFY_AUDIO_ROUTING. The transport does not grant or bypass Android permissions.
+
+Important limitation:
+The Shizuku backend will only register AudioPolicy on Android builds where the Shizuku process UID is actually authorized for android.permission.MODIFY_AUDIO_ROUTING. If Android denies that permission, the backend must fail with a permission error; this patch does not bypass the platform restriction.
+
+Build validation:
+- Kotlin and Java parser/syntax checks showed no syntax errors.
+- A full Gradle compile could not be run in this environment because the Gradle distribution download was blocked by unavailable network access.
+- Please build with the project's GitHub Actions workflow or Android Studio before installing.

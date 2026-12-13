@@ -33,9 +33,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
+import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
+import java.io.InputStreamReader
 import java.io.File
 import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -70,11 +76,16 @@ class AudioPolicyController @Inject constructor(
     private var watcher: Job? = null // Accessed on the service's main thread.
     private var session: Session? = null // Accessed only while holding lifecycleMutex.
 
-    private class Session(val process: Process, val fifo: File) {
+    private class Session(
+        val process: Process,
+        val fifo: File?,
+        val serverSocket: ServerSocket? = null
+    ) {
         val ready = CompletableDeferred<Unit>()
         var reader: Job? = null
         var heartbeat: Job? = null
         var consumer: String? = null
+        var socket: Socket? = null
         @Volatile var error: String? = null
     }
 
@@ -278,20 +289,41 @@ class AudioPolicyController @Inject constructor(
         if (!useShizuku && backend != InjectionBackend.AUDIO_POLICY) {
             throw IOException("Unsupported AudioPolicy backend: $backend")
         }
-        val baseDir = context.cacheDir
-        val dir = File(baseDir, "audio-policy").apply {
-            if (!exists() && !mkdirs()) throw IOException("Cannot create AudioPolicy FIFO directory")
-            if (!isDirectory) throw IOException("AudioPolicy FIFO path is not a directory")
-            // Shizuku's shell process must be able to traverse the app-specific external cache.
-            if (useShizuku) runCatching { Os.chmod(absolutePath, 0x1C9 /* 0711 */) }
+
+        // Root keeps its original private FIFO. Shizuku uses loopback TCP because
+        // shell UID cannot traverse the app's private data directory and SELinux
+        // prevents sharing a FIFO through /data/local/tmp on normal app domains.
+        val fifo = if (useShizuku) null else {
+            val dir = File(context.cacheDir, "audio-policy").apply {
+                if (!exists() && !mkdirs()) throw IOException("Cannot create AudioPolicy FIFO directory")
+                if (!isDirectory) throw IOException("AudioPolicy FIFO path is not a directory")
+            }
+            File(dir, "pcm-${UUID.randomUUID()}").also {
+                Os.mkfifo(it.absolutePath, 0x180 /* 0600 */)
+            }
         }
-        val fifo = File(dir, "pcm-${UUID.randomUUID()}")
-        Os.mkfifo(fifo.absolutePath, if (useShizuku) 0x1B6 /* 0666 */ else 0x180 /* 0600 */)
-        if (useShizuku) { runCatching { Os.chmod(fifo.absolutePath, 0x1B6) } }
-        // Merge stderr into stdout: Shizuku's Process exposes the two streams separately,
-        // while the startup reader intentionally consumes one diagnostic stream.
+
+        val server = if (useShizuku) {
+            ServerSocket().apply {
+                reuseAddress = true
+                bind(java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 1)
+                soTimeout = 30000
+            }
+        } else null
+
+        val token = if (useShizuku) {
+            ByteArray(32).also { SecureRandom().nextBytes(it) }
+                .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        } else null
+
+        val helperArgs = if (useShizuku) {
+            "${uids.joinToString(",")} 127.0.0.1 ${server!!.localPort} ${quote(token!!)}"
+        } else {
+            "${uids.joinToString(",")} ${quote(fifo!!.absolutePath)}"
+        }
+        // Merge stderr into stdout: startup diagnostics are consumed by one reader.
         val command = "CLASSPATH=${quote(context.applicationInfo.sourceDir)} exec /system/bin/app_process " +
-            "/system/bin io.mo.glassmic.root.AudioPolicyMain ${uids.joinToString(",")} ${quote(fifo.absolutePath)} 2>&1"
+            "/system/bin io.mo.glassmic.root.AudioPolicyMain $helperArgs 2>&1"
         val process = try {
             if (useShizuku) {
                 ShizukuHelper.startProcess(command)
@@ -299,15 +331,16 @@ class AudioPolicyController @Inject constructor(
                 ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
             }
         } catch (error: Exception) {
-            fifo.delete()
+            runCatching { server?.close() }
+            fifo?.delete()
             throw error
         }
-        val current = Session(process, fifo)
+
+        val current = Session(process, fifo, server)
         session = current
         current.heartbeat = scope.launch {
             try {
                 while (isActive && process.isAlive) {
-                    // Target changes are handled by observe(); here only stop for gates that end injection.
                     val latest = config.current()
                     if (!runtime.value.enabled || !latest.globalSwitch ||
                         !latest.injectionBackend.isAudioPolicyBackend() || !injecting(latest)) {
@@ -354,29 +387,68 @@ class AudioPolicyController @Inject constructor(
         }
         try {
             withTimeout(30000) { current.ready.await() }
+            if (useShizuku) {
+                val accepted = withContext(Dispatchers.IO) {
+                    val connection = checkNotNull(server)
+                    connection.soTimeout = 30000
+                    val client = connection.accept()
+                    try {
+                        client.soTimeout = 5000
+                        val received = BufferedReader(
+                            InputStreamReader(client.getInputStream(), Charsets.UTF_8)
+                        ).readLine()
+                        if (received != token) throw SecurityException("Shizuku socket authentication failed")
+                        client.soTimeout = 0
+                        client.tcpNoDelay = true
+                        client
+                    } catch (error: Throwable) {
+                        runCatching { client.close() }
+                        throw error
+                    }
+                }
+                current.socket = accepted
+                runCatching { server?.close() }
+            }
         } catch (error: TimeoutCancellationException) {
             throw IOException(context.getString(R.string.backend_start_timeout), error)
+        } catch (error: Throwable) {
+            runCatching { server?.close() }
+            throw error
         }
     }
 
     private suspend fun attachPcm(pkg: String) {
         val current = checkNotNull(session)
+        current.error?.let { throw IOException(it) }
+        check(current.process.isAlive) { "AudioPolicy helper exited before opening PCM" }
+        if (current.socket != null) {
+            current.consumer = publisher.get().attachSocketConsumer(
+                consumerPackage = pkg,
+                sampleRate = 48000,
+                channels = 1,
+                socket = checkNotNull(current.socket),
+                queueCapacity = 2,
+                framed = true
+            )
+            return
+        }
+
+        val fifo = checkNotNull(current.fifo) { "Root FIFO is unavailable" }
         val deadline = SystemClock.elapsedRealtime() + 5000
         while (true) {
             currentCoroutineContext().ensureActive()
             current.error?.let { throw IOException(it) }
             check(current.process.isAlive) { "AudioPolicy helper exited before opening PCM" }
             try {
-                val fd = Os.open(current.fifo.absolutePath, OsConstants.O_WRONLY or OsConstants.O_NONBLOCK, 0)
+                val fd = Os.open(fifo.absolutePath, OsConstants.O_WRONLY or OsConstants.O_NONBLOCK, 0)
                 val parcel = try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         val flags = Os.fcntlInt(fd, OsConstants.F_GETFL, 0)
                         Os.fcntlInt(fd, OsConstants.F_SETFL, flags and OsConstants.O_NONBLOCK.inv())
                         ParcelFileDescriptor.dup(fd)
                     } else {
-                        // Os.fcntlInt 是 API 30 才公开的，Android 10 上 NoSuchMethodError。
-                        // 非阻塞 open 成功说明读端已就位，此时再以阻塞方式 open 会立即返回。
-                        ParcelFileDescriptor.open(current.fifo, ParcelFileDescriptor.MODE_WRITE_ONLY)
+                        // Android 10: successful nonblocking open means the FIFO reader is ready.
+                        ParcelFileDescriptor.open(fifo, ParcelFileDescriptor.MODE_WRITE_ONLY)
                     }
                 } finally { Os.close(fd) }
                 try {
@@ -399,15 +471,17 @@ class AudioPolicyController @Inject constructor(
         session = null
         publish(PolicyPhase.STOPPING)
         current.heartbeat?.cancelAndJoin()
-        // Closing the owner channel makes the root child exit even if su is a separate parent process.
+        // Closing stdin makes the helper exit; closing the transport unblocks its PCM reader.
         runCatching { current.process.outputStream.close() }
         current.consumer?.let { publisher.get().detach(it) }
+        runCatching { current.socket?.close() }
+        runCatching { current.serverSocket?.close() }
         withContext(Dispatchers.IO) {
             if (!current.process.waitFor(2, TimeUnit.SECONDS)) current.process.destroyForcibly()
         }
         current.reader?.cancelAndJoin()
         runCatching { current.process.inputStream.close() }
-        current.fifo.delete()
+        current.fifo?.delete()
     }
 
     private fun publish(phase: PolicyPhase, detail: String = "") {
