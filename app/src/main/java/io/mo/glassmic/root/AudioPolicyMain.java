@@ -86,6 +86,8 @@ public final class AudioPolicyMain {
             final Socket pcmSocket;
             final InputStream pcmInput;
             if (shizukuMode) {
+                // Complete the authenticated socket handshake before READY; the parent
+                // accepts this connection only after receiving READY.
                 Socket connected = new Socket();
                 connected.connect(new InetSocketAddress(args[1], Integer.parseInt(args[2])), 10000);
                 connected.setTcpNoDelay(true);
@@ -95,11 +97,17 @@ public final class AudioPolicyMain {
                 pcmInput = connected.getInputStream();
             } else {
                 pcmSocket = null;
-                pcmInput = new FileInputStream(args[1]);
+                // IMPORTANT: opening a FIFO for reading blocks until its writer opens.
+                // The parent waits for READY before opening that writer in attachPcm().
+                // Announce readiness first to avoid a startup deadlock on the Root backend.
+                pcmInput = null;
             }
+            System.out.println("READY");
+            System.out.flush();
+            final InputStream input = shizukuMode ? pcmInput : new FileInputStream(args[1]);
             new Thread(() -> {
                 try {
-                    pump(pcmInput);
+                    pump(input);
                     exit(0);
                 } catch (Throwable error) {
                     fail(error);
@@ -109,8 +117,6 @@ public final class AudioPolicyMain {
                     }
                 }
             }, "glassmic-policy-pcm").start();
-            System.out.println("READY");
-            System.out.flush();
             Looper.loop();
         } catch (Throwable error) {
             fail(error);
