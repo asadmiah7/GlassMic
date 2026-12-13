@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backend_ksu">KernelSU module</string>
+    <string name="ksu_hint">Requires Root, Zygisk, and the GlassMic module. When switching from LSPosed, clear its scope and restart the target apps.</string>
+    <string name="ksu_library">Module audio library</string>
+    <string name="ksu_connect">Connect module</string>
+    <string name="ksu_disconnect">Restore mic &amp; disconnect</string>
+    <string name="ksu_refresh">Refresh / retry</string>
+    <string name="ksu_hide_float">Close floating controls</string>
+    <string name="ksu_show_float">Open floating controls</string>
+    <string name="ksu_import">Import into module</string>
+    <string name="ksu_empty">No module audio</string>
+    <string name="ksu_search">Search app name or package</string>
+    <string name="ksu_stopping">Restoring the real microphone…</string>
+    <string name="ksu_working">Working…</string>
+    <string name="ksu_connected">Connected to KSU module</string>
+    <string name="ksu_disconnected">Disconnected (the module may still be running)</string>
+    <string name="ksu_error">Operation failed: %1$s. Check that the module is installed and enabled, grant this app Root access, then retry.</string>
+    <string name="ksu_pause">Pause</string>
+    <string name="ksu_play">Play</string>
+    <string name="ksu_real">Mic</string>
+    <string name="ksu_silence">Mute</string>
+    <string name="ksu_progress">Position %1$s / %2$s</string>
+    <string name="ksu_gain">Accompaniment gain %1$s dB</string>
+    <string name="ksu_speed">Playback speed %1$s×</string>
+    <string name="ksu_switch_failed">KSU has not confirmed real microphone mode. Restore the mic in its WebUI, reconnect, then retry switching backends.</string>
+    <string name="ksu_mix">Mix real microphone</string>
+    <string name="ksu_mix_upgrade">Update to module 0.1.2 to use mixing. Restart target apps after updating.</string>
+    <string name="ksu_mic_level">Microphone volume · %1$d%%</string>
+    <string name="ksu_live_title">Live app audio</string>
+    <string name="ksu_live_choose">Choose source app</string>
+    <string name="ksu_live_start">Start live input</string>
+    <string name="ksu_live_stop">Stop live input</string>
+    <string name="ksu_live_source">Live · %1$s</string>
+    <string name="ksu_live_upgrade">Update to module 0.1.2 to use live input, then choose a source app on the main control page.</string>
+</resources>
