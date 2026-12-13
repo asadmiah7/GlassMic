@@ -2,6 +2,9 @@ package io.mo.glassmic.root
 
 import android.content.pm.PackageManager
 import rikka.shizuku.Shizuku
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.concurrent.TimeUnit
 
 object ShizukuHelper {
     fun isReady(): Boolean {
@@ -29,6 +32,33 @@ object ShizukuHelper {
             String::class.java
         )
         method.isAccessible = true
-        return method.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
+        val raw = method.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
+        return object : Process() {
+            override fun getOutputStream(): OutputStream = raw.outputStream
+            override fun getInputStream(): InputStream = raw.inputStream
+            override fun getErrorStream(): InputStream = raw.errorStream
+            override fun waitFor(): Int = raw.waitFor()
+            override fun waitFor(timeout: Long, unit: TimeUnit): Boolean = raw.waitFor(timeout, unit)
+            override fun destroy() = raw.destroy()
+            override fun destroyForcibly(): Process {
+                raw.destroyForcibly()
+                return this
+            }
+            override fun exitValue(): Int {
+                return try {
+                    raw.exitValue()
+                } catch (e: IllegalArgumentException) {
+                    throw IllegalThreadStateException(e.message)
+                }
+            }
+            override fun isAlive(): Boolean {
+                return try {
+                    exitValue()
+                    false
+                } catch (_: IllegalThreadStateException) {
+                    true
+                }
+            }
+        }
     }
 }
