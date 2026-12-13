@@ -25,7 +25,7 @@ data class PermissionState(
     val safeModeOk: Boolean = true
 ) {
     val allGranted: Boolean get() = listOf(
-        root, notification, overlay, fileAccess, foregroundService
+        notification, overlay, fileAccess, foregroundService
     ).all { it == PermissionStatus.GRANTED } && androidVersionSupported && safeModeOk
 }
 

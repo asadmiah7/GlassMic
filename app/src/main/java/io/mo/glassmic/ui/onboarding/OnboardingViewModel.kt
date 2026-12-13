@@ -69,4 +69,4 @@ class OnboardingViewModel @Inject constructor(
 
 /** 必需权限：Root、通知、文件访问、前台服务。悬浮窗为可选，未授权时回退到通知 + 主界面控制。 */
 val PermissionState.requiredGranted: Boolean
-    get() = listOf(root, notification, fileAccess, foregroundService).all { it == PermissionStatus.GRANTED }
+    get() = listOf(notification, fileAccess, foregroundService).all { it == PermissionStatus.GRANTED }
