@@ -359,10 +359,8 @@ class AudioPolicyController @Inject constructor(
             val bytes = ByteArray(1024)
             try {
                 val input = process.inputStream
-                while (isActive && (process.isAlive || input.available() > 0)) {
-                    val count = input.available().coerceAtMost(bytes.size)
-                    if (count == 0) { delay(25); continue }
-                    val n = input.read(bytes, 0, count)
+                while (isActive) {
+                    val n = input.read(bytes)
                     if (n < 0) break
                     for (i in 0 until n) {
                         if (bytes[i] == 10.toByte()) {
