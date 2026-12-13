@@ -278,7 +278,7 @@ class AudioPolicyController @Inject constructor(
         if (!useShizuku && backend != InjectionBackend.AUDIO_POLICY) {
             throw IOException("Unsupported AudioPolicy backend: $backend")
         }
-        val baseDir = if (useShizuku) (context.externalCacheDir ?: context.filesDir) else context.filesDir
+        val baseDir = context.cacheDir
         val dir = File(baseDir, "audio-policy").apply {
             if (!exists() && !mkdirs()) throw IOException("Cannot create AudioPolicy FIFO directory")
             if (!isDirectory) throw IOException("AudioPolicy FIFO path is not a directory")
