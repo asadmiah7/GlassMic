@@ -31,8 +31,11 @@ public final class AudioPolicyMain {
     private static final AtomicBoolean exiting = new AtomicBoolean();
 
     public static void main(String[] args) {
-        if (Process.myUid() != 0 || args.length != 2) {
-            System.out.println("ERROR Root access and target UIDs are required");
+        int callerUid = Process.myUid();
+        // Root backend runs as UID 0; Shizuku ADB mode normally runs as shell UID 2000.
+        // AudioPolicy registration still performs Android framework permission checks.
+        if ((callerUid != 0 && callerUid != 2000) || args.length != 2) {
+            System.out.println("ERROR Unsupported process UID; expected root (0) or Shizuku shell (2000)");
             System.exit(1);
         }
         // Start BEFORE registration: a parent disappearing during startup must also be handled.
@@ -56,7 +59,7 @@ public final class AudioPolicyMain {
         try {
             int[] uids = parseUids(args[0]);
             Looper.prepareMainLooper();
-            // Hidden framework APIs are used only in this explicitly root-launched process.
+            // Hidden framework APIs are accessed by the explicitly selected Root or Shizuku process.
             Class<?> vm = Class.forName("dalvik.system.VMRuntime");
             Object runtime = vm.getDeclaredMethod("getRuntime").invoke(null);
             vm.getDeclaredMethod("setHiddenApiExemptions", String[].class)
@@ -64,6 +67,15 @@ public final class AudioPolicyMain {
             Class<?> activityThread = Class.forName("android.app.ActivityThread");
             Object thread = activityThread.getMethod("systemMain").invoke(null);
             context = (Context) activityThread.getMethod("getSystemContext").invoke(thread);
+            // AudioPolicy injector registration is authorized by the caller UID, not by
+            // the APK's ordinary app permissions. ADB/Shizuku shell (UID 2000) is
+            // expected to hold MODIFY_AUDIO_ROUTING on supported Android builds.
+            int routingPermission = context.checkPermission(
+                    "android.permission.MODIFY_AUDIO_ROUTING", Process.myPid(), Process.myUid());
+            if (routingPermission != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                throw new SecurityException("UID " + Process.myUid()
+                        + " does not have android.permission.MODIFY_AUDIO_ROUTING");
+            }
             register(uids);
             new Thread(() -> {
                 try {

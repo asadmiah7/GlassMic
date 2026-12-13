@@ -6,9 +6,10 @@
     <string name="backend_title">注入方式</string>
     <string name="backend_lsposed">LSPosed（默认）</string>
     <string name="backend_audio_policy">AudioPolicy（Root，实验性）</string>
+    <string name="backend_shizuku">Shizuku（免 Root，实验性）</string>
     <string name="backend_switch_hint">关闭总开关后可切换注入方式。</string>
     <string name="backend_idle">未注入（关闭或使用真实麦克风）</string>
-    <string name="backend_starting">正在请求 Root 并启动注入</string>
+    <string name="backend_starting">正在启动特权 AudioPolicy 服务</string>
     <string name="backend_active">音频路由已注册</string>
     <string name="backend_stopping">正在恢复麦克风</string>
     <string name="backend_failed">注入失败，未启用替代后端</string>
@@ -21,8 +22,8 @@
     <string name="backend_no_eligible_apps">没有可注入的应用：需为非系统应用且声明了录音权限。</string>
     <string name="scope_audio_policy_all_apps">全部应用</string>
     <string name="scope_all_apps_selected">全部应用</string>
-    <string name="backend_root_error">Root 进程未就绪就退出，请检查 Root 授权及系统支持。</string>
-    <string name="backend_start_timeout">等待 Root 授权或音频路由注册超时，请检查授权后重试。</string>
+    <string name="backend_root_error">AudioPolicy helper 未能就绪，请检查 Shizuku/Root 权限及系统支持。</string>
+    <string name="backend_start_timeout">等待 AudioPolicy 注册超时，请检查 Shizuku/Root 权限及系统支持后重试。</string>
     <!-- App 基础 -->
     <string name="app_name">璃麦 GlassMic</string>
     <string name="xposed_description">GlassMic / 璃麦 - 虚拟麦克风测试模块</string>

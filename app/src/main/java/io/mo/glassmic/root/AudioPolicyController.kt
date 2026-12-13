@@ -20,6 +20,7 @@ import io.mo.glassmic.audio.SharedPcmPublisher
 import io.mo.glassmic.core.model.SourceType
 import androidx.core.content.ContextCompat
 import io.mo.glassmic.data.config.ConfigStore
+import io.mo.glassmic.data.config.isAudioPolicyBackend
 import io.mo.glassmic.data.config.audioPolicyTargets
 import io.mo.glassmic.data.runtime.EffectiveSourceResolver
 import io.mo.glassmic.data.runtime.RuntimeStateHolder
@@ -52,7 +53,7 @@ data class PolicyStatus(val phase: PolicyPhase = PolicyPhase.IDLE, val detail: S
     }) + if (detail.isBlank()) "" else ": $detail"
 }
 
-/** Foreground-service-owned, opt-in root backend. Construction never starts su or the audio pipeline. */
+/** Foreground-service-owned Root/Shizuku AudioPolicy backend. Construction never starts a helper or audio pipeline. */
 @Singleton
 class AudioPolicyController @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -135,7 +136,7 @@ class AudioPolicyController @Inject constructor(
     }
 
     private fun stillRequested(cfg: AppConfig, configKey: String): Boolean =
-        runtime.value.enabled && cfg.globalSwitch && cfg.injectionBackend == InjectionBackend.AUDIO_POLICY &&
+        runtime.value.enabled && cfg.globalSwitch && cfg.injectionBackend.isAudioPolicyBackend() &&
             targetConfigKey(cfg) == configKey && injecting(cfg)
 
     private suspend fun observe() {
@@ -144,7 +145,7 @@ class AudioPolicyController @Inject constructor(
         var failedRequest: String? = null
         while (currentCoroutineContext().isActive) {
             val cfg = config.current()
-            val enabled = cfg.injectionBackend == InjectionBackend.AUDIO_POLICY &&
+            val enabled = cfg.injectionBackend.isAudioPolicyBackend() &&
                 cfg.globalSwitch && runtime.value.enabled
             val configKey = targetConfigKey(cfg)
             val target = "$configKey#${packagesVersion.get()}"
@@ -176,7 +177,7 @@ class AudioPolicyController @Inject constructor(
                             publish(PolicyPhase.STARTING)
                             // XBridge caches for 200 ms; native polls every 250 ms. Let old FILE decisions expire.
                             delay(750)
-                            openSession(targets.uids)
+                            openSession(targets.uids, cfg.injectionBackend)
                             // Startup/root authorization may take seconds. Recheck before feeding PCM.
                             if (!stillRequested(config.current(), configKey)) {
                                 closeSession()
@@ -269,15 +270,28 @@ class AudioPolicyController @Inject constructor(
         return Targets(uids.toList(), skipped)
     }
 
-    private suspend fun openSession(uids: List<Int>) {
-        val useShizuku = ShizukuHelper.isReady()
+    private suspend fun openSession(uids: List<Int>, backend: InjectionBackend) {
+        val useShizuku = backend == InjectionBackend.SHIZUKU
+        if (useShizuku && !ShizukuHelper.isReady()) {
+            throw IOException("Shizuku is not running or its permission is not granted")
+        }
+        if (!useShizuku && backend != InjectionBackend.AUDIO_POLICY) {
+            throw IOException("Unsupported AudioPolicy backend: $backend")
+        }
         val baseDir = if (useShizuku) (context.externalCacheDir ?: context.filesDir) else context.filesDir
-        val dir = File(baseDir, "audio-policy").apply { mkdirs() }
+        val dir = File(baseDir, "audio-policy").apply {
+            if (!exists() && !mkdirs()) throw IOException("Cannot create AudioPolicy FIFO directory")
+            if (!isDirectory) throw IOException("AudioPolicy FIFO path is not a directory")
+            // Shizuku's shell process must be able to traverse the app-specific external cache.
+            if (useShizuku) runCatching { Os.chmod(absolutePath, 0x1C9 /* 0711 */) }
+        }
         val fifo = File(dir, "pcm-${UUID.randomUUID()}")
         Os.mkfifo(fifo.absolutePath, if (useShizuku) 0x1B6 /* 0666 */ else 0x180 /* 0600 */)
         if (useShizuku) { runCatching { Os.chmod(fifo.absolutePath, 0x1B6) } }
+        // Merge stderr into stdout: Shizuku's Process exposes the two streams separately,
+        // while the startup reader intentionally consumes one diagnostic stream.
         val command = "CLASSPATH=${quote(context.applicationInfo.sourceDir)} exec /system/bin/app_process " +
-            "/system/bin io.mo.glassmic.root.AudioPolicyMain ${uids.joinToString(",")} ${quote(fifo.absolutePath)}"
+            "/system/bin io.mo.glassmic.root.AudioPolicyMain ${uids.joinToString(",")} ${quote(fifo.absolutePath)} 2>&1"
         val process = try {
             if (useShizuku) {
                 ShizukuHelper.startProcess(command)
@@ -296,7 +310,7 @@ class AudioPolicyController @Inject constructor(
                     // Target changes are handled by observe(); here only stop for gates that end injection.
                     val latest = config.current()
                     if (!runtime.value.enabled || !latest.globalSwitch ||
-                        latest.injectionBackend != InjectionBackend.AUDIO_POLICY || !injecting(latest)) {
+                        !latest.injectionBackend.isAudioPolicyBackend() || !injecting(latest)) {
                         process.outputStream.close()
                         current.ready.completeExceptionally(IOException("Injection request changed during startup"))
                         break

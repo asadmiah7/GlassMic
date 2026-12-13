@@ -66,6 +66,7 @@ enum InjectionBackend {
   LSPOSED = 0;
   AUDIO_POLICY = 1;
   KERNEL_SU = 2;
+  SHIZUKU = 3;
 }
 
 message AudioBand {
