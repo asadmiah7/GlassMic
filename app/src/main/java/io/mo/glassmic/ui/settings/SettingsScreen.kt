@@ -59,7 +59,6 @@ import io.mo.glassmic.ui.theme.PageBackdrop
 import androidx.activity.result.PickVisualMediaRequest
 import io.mo.glassmic.proto.FloatingSize
 import io.mo.glassmic.proto.InjectionBackend
-import io.mo.glassmic.data.config.isAudioPolicyBackend
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.mo.glassmic.proto.PlaybackPolicy
 import io.mo.glassmic.proto.ThemeMode
@@ -301,7 +300,7 @@ fun SettingsScreen(
                     onClick = onOpenAiTts,
                     chevron = true
                 )
-                val scopeSubtitle = if (cfg.injectionBackend.isAudioPolicyBackend()) {
+                val scopeSubtitle = if (cfg.injectionBackend == InjectionBackend.AUDIO_POLICY) {
                     val targets = cfg.audioPolicyTargets()
                     when {
                         cfg.audioPolicyAllApps -> stringResource(R.string.scope_all_apps_selected)
@@ -365,7 +364,6 @@ fun SettingsScreen(
                 listOf(
                     InjectionBackend.LSPOSED to stringResource(R.string.backend_lsposed),
                     InjectionBackend.AUDIO_POLICY to stringResource(R.string.backend_audio_policy),
-                    InjectionBackend.SHIZUKU to stringResource(R.string.backend_shizuku),
                     InjectionBackend.KERNEL_SU to stringResource(R.string.backend_ksu)
                 ).forEach { (backend, label) ->
                     PolicyOption(label, cfg.injectionBackend == backend, enabled = canChange) { vm.setBackend(backend) }
@@ -382,7 +380,7 @@ fun SettingsScreen(
                         if (runtimeState.enabled) {
                             Text(stringResource(R.string.backend_switch_hint), fontSize = 12.sp, color = t.ink2)
                         }
-                        if (cfg.injectionBackend.isAudioPolicyBackend()) {
+                        if (cfg.injectionBackend == InjectionBackend.AUDIO_POLICY) {
                             Text(
                                 policyStatus.label(context), fontSize = 13.sp,
                                 color = if (policyStatus.phase == PolicyPhase.ERROR) t.err else t.ink2

@@ -42,6 +42,7 @@ android {
     }
 
     // 稳定版 NDK r26b，规避 rc 版潜在 toolchain bug，并消除 CXX5304（SDK XML v4）警告
+    ndkVersion = "26.1.10909125"
 
     buildFeatures {
         prefab = true

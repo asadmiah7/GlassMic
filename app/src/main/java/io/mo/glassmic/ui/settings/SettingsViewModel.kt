@@ -101,7 +101,6 @@ class SettingsViewModel @Inject constructor(
         _backendSwitching.value = true
         _backendError.value = null
         try {
-            if (backend == InjectionBackend.SHIZUKU) io.mo.glassmic.root.ShizukuHelper.requestPermissionIfNeeded()
             if (configStore.current().injectionBackend == InjectionBackend.KERNEL_SU && !ksu.release()) {
                 _backendError.value = io.mo.glassmic.data.config.AppLocale.string(context, R.string.ksu_switch_failed)
                 return@launch

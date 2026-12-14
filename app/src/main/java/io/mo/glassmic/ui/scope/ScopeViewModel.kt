@@ -15,7 +15,6 @@ import io.mo.glassmic.data.runtime.LsposedServiceManager
 import io.mo.glassmic.data.runtime.ScopeRequestResult
 import io.mo.glassmic.proto.ScopeMode
 import io.mo.glassmic.proto.InjectionBackend
-import io.mo.glassmic.data.config.isAudioPolicyBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,9 +95,9 @@ class ScopeViewModel @Inject constructor(
         _apps
     ) { cfg, isBound, query, loading, apps ->
         ScopeUiState(
-            audioPolicyBackend = cfg.injectionBackend.isAudioPolicyBackend(),
+            audioPolicyBackend = cfg.injectionBackend == InjectionBackend.AUDIO_POLICY,
             audioPolicyAllApps = cfg.audioPolicyAllApps,
-            whitelist = if (cfg.injectionBackend.isAudioPolicyBackend())
+            whitelist = if (cfg.injectionBackend == InjectionBackend.AUDIO_POLICY)
                 cfg.audioPolicyTargets() else cfg.whitelistList.toSet(),
             isLsposedServiceBound = isBound,
             showSystemApps = cfg.showSystemApps,
@@ -142,7 +141,7 @@ class ScopeViewModel @Inject constructor(
     /** 从 LSPosed 管理器拉取并精准同步最新作用域 */
     fun syncFromManager(silent: Boolean = false) {
         viewModelScope.launch {
-            if (configStore.current().injectionBackend.isAudioPolicyBackend()) return@launch
+            if (configStore.current().injectionBackend == InjectionBackend.AUDIO_POLICY) return@launch
             val list = lsposedServiceManager.syncScope()
             if (list != null) {
                 val valid = withContext(Dispatchers.IO) { validScope(list) }
@@ -167,7 +166,7 @@ class ScopeViewModel @Inject constructor(
 
     fun toggleApp(pkg: String) {
         viewModelScope.launch {
-            if (configStore.current().injectionBackend.isAudioPolicyBackend()) {
+            if (configStore.current().injectionBackend == InjectionBackend.AUDIO_POLICY) {
                 configStore.update {
                     val targets = it.build().audioPolicyTargets().toMutableSet()
                     if (!targets.remove(pkg)) targets.add(pkg)

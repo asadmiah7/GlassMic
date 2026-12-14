@@ -19,6 +19,15 @@ target_include_directories(glassmic_native PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
+# Release-only balanced optimization: keep the audio hot path fast while avoiding
+# the larger code size often produced by -O3. Function/data sections allow the
+# existing --gc-sections linker option below to discard unused native sections.
+target_compile_options(glassmic_native PRIVATE
+    $<$<CONFIG:Release>:-O2>
+    $<$<CONFIG:Release>:-ffunction-sections>
+    $<$<CONFIG:Release>:-fdata-sections>
+)
+
 target_link_libraries(glassmic_native
     PRIVATE
         shadowhook::shadowhook

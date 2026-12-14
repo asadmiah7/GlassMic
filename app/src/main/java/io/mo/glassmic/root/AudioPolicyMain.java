@@ -12,10 +12,6 @@ import java.io.BufferedReader;
 import java.io.DataInputStream;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
-import java.io.InputStream;
-import java.net.InetSocketAddress;
-import java.net.Socket;
-import java.nio.charset.StandardCharsets;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -23,8 +19,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Standalone app_process entry point. Uses only framework/Java classes, never the Application/Hilt.
  * The parent owns stdin: EOF or a missing heartbeat terminates this process and its Binder policy.
- * Arguments: UIDs + FIFO path (Root), or UIDs + loopback host/port/token (Shizuku).
- * PCM protocol: big-endian int64 discontinuity epoch, int32 length, PCM16 LE mono 48 kHz.
+ * Arguments: comma-separated target app UIDs, FIFO path. All UIDs share one injection mix.
+ * PCM FIFO protocol: big-endian int64 discontinuity epoch, int32 length, PCM16 LE mono 48 kHz.
  */
 public final class AudioPolicyMain {
     private static volatile long lastHeartbeat = SystemClock.elapsedRealtime();
@@ -35,14 +31,9 @@ public final class AudioPolicyMain {
     private static final AtomicBoolean exiting = new AtomicBoolean();
 
     public static void main(String[] args) {
-        int callerUid = Process.myUid();
-        // Root uses FIFO (UID 0); Shizuku shell (UID 2000) uses authenticated loopback TCP.
-        boolean shizukuMode = callerUid == 2000 && args.length == 4;
-        boolean rootMode = callerUid == 0 && args.length == 2;
-        if (!rootMode && !shizukuMode) {
-            System.out.println("ERROR Invalid helper UID/arguments; expected root UID 0 with 2 args or Shizuku UID 2000 with 4 args");
+        if (Process.myUid() != 0 || args.length != 2) {
+            System.out.println("ERROR Root access and target UIDs are required");
             System.exit(1);
-            return;
         }
         // Start BEFORE registration: a parent disappearing during startup must also be handled.
         new Thread(() -> {
@@ -65,7 +56,7 @@ public final class AudioPolicyMain {
         try {
             int[] uids = parseUids(args[0]);
             Looper.prepareMainLooper();
-            // Hidden framework APIs are accessed by the explicitly selected Root or Shizuku process.
+            // Hidden framework APIs are used only in this explicitly root-launched process.
             Class<?> vm = Class.forName("dalvik.system.VMRuntime");
             Object runtime = vm.getDeclaredMethod("getRuntime").invoke(null);
             vm.getDeclaredMethod("setHiddenApiExemptions", String[].class)
@@ -73,50 +64,17 @@ public final class AudioPolicyMain {
             Class<?> activityThread = Class.forName("android.app.ActivityThread");
             Object thread = activityThread.getMethod("systemMain").invoke(null);
             context = (Context) activityThread.getMethod("getSystemContext").invoke(thread);
-            // AudioPolicy injector registration is authorized by the caller UID, not by
-            // the APK's ordinary app permissions. ADB/Shizuku shell (UID 2000) is
-            // expected to hold MODIFY_AUDIO_ROUTING on supported Android builds.
-            int routingPermission = context.checkPermission(
-                    "android.permission.MODIFY_AUDIO_ROUTING", Process.myPid(), Process.myUid());
-            if (routingPermission != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                throw new SecurityException("UID " + Process.myUid()
-                        + " does not have android.permission.MODIFY_AUDIO_ROUTING");
-            }
             register(uids);
-            final Socket pcmSocket;
-            final InputStream pcmInput;
-            if (shizukuMode) {
-                // Complete the authenticated socket handshake before READY; the parent
-                // accepts this connection only after receiving READY.
-                Socket connected = new Socket();
-                connected.connect(new InetSocketAddress(args[1], Integer.parseInt(args[2])), 10000);
-                connected.setTcpNoDelay(true);
-                connected.getOutputStream().write((args[3] + "\n").getBytes(StandardCharsets.UTF_8));
-                connected.getOutputStream().flush();
-                pcmSocket = connected;
-                pcmInput = connected.getInputStream();
-            } else {
-                pcmSocket = null;
-                // IMPORTANT: opening a FIFO for reading blocks until its writer opens.
-                // The parent waits for READY before opening that writer in attachPcm().
-                // Announce readiness first to avoid a startup deadlock on the Root backend.
-                pcmInput = null;
-            }
-            System.out.println("READY");
-            System.out.flush();
-            final InputStream input = shizukuMode ? pcmInput : new FileInputStream(args[1]);
             new Thread(() -> {
                 try {
-                    pump(input);
+                    pump(args[1]);
                     exit(0);
                 } catch (Throwable error) {
                     fail(error);
-                } finally {
-                    if (pcmSocket != null) {
-                        try { pcmSocket.close(); } catch (Exception ignored) { }
-                    }
                 }
             }, "glassmic-policy-pcm").start();
+            System.out.println("READY");
+            System.out.flush();
             Looper.loop();
         } catch (Throwable error) {
             fail(error);
@@ -184,11 +142,11 @@ public final class AudioPolicyMain {
         track.play();
     }
 
-    private static void pump(InputStream pcmStream) throws Exception {
+    private static void pump(String fifo) throws Exception {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
         long epoch = Long.MIN_VALUE;
         byte[] pcm = new byte[16384];
-        try (DataInputStream input = new DataInputStream(pcmStream)) {
+        try (DataInputStream input = new DataInputStream(new FileInputStream(fifo))) {
             while (true) {
                 long nextEpoch = input.readLong();
                 int size = input.readInt();

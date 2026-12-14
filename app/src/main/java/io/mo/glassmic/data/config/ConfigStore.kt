@@ -110,7 +110,7 @@ private fun AppConfig.toSnapshot(): ConfigSnapshot = ConfigSnapshot(
     whitelist = whitelistList.toSet(),
     blacklist = blacklistList.toSet(),
     onboardingCompleted = onboardingCompleted,
-    audioPolicyBackend = injectionBackend.isAudioPolicyBackend(),
+    audioPolicyBackend = injectionBackend == io.mo.glassmic.proto.InjectionBackend.AUDIO_POLICY,
     kernelSuBackend = injectionBackend == io.mo.glassmic.proto.InjectionBackend.KERNEL_SU,
     audioPolicyPackages = audioPolicyTargets(),
     audioPolicyAllApps = audioPolicyAllApps
@@ -119,8 +119,3 @@ private fun AppConfig.toSnapshot(): ConfigSnapshot = ConfigSnapshot(
 /** AudioPolicy 选中的目标应用；兼容旧版单选字段 `audio_policy_package`。 */
 fun AppConfig.audioPolicyTargets(): Set<String> =
     (audioPolicyPackagesList + audioPolicyPackage).filter { it.isNotBlank() }.toSet()
-
-/** Both Root AudioPolicy and Shizuku use the AudioPolicy injection pipeline. */
-fun io.mo.glassmic.proto.InjectionBackend.isAudioPolicyBackend(): Boolean =
-    this == io.mo.glassmic.proto.InjectionBackend.AUDIO_POLICY ||
-        this == io.mo.glassmic.proto.InjectionBackend.SHIZUKU
