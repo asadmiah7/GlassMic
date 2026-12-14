@@ -12,6 +12,7 @@ import io.mo.glassmic.core.model.SourceType
 import io.mo.glassmic.data.audio.PlaybackController
 import io.mo.glassmic.data.config.AppLocale
 import io.mo.glassmic.data.config.ConfigStore
+import io.mo.glassmic.data.config.isAudioPolicyBackend
 import io.mo.glassmic.data.config.StaleScopeCleaner
 import io.mo.glassmic.data.db.AudioDao
 import io.mo.glassmic.data.runtime.BootGateRepository
@@ -88,7 +89,7 @@ class HomeViewModel @Inject constructor(
         val clip = clips.firstOrNull { it.id == rt.currentAudioId }
         val group = groups.firstOrNull { it.id == rt.currentGroupId }
         HomeUiState(
-            audioPolicyBackend = cfg.injectionBackend == io.mo.glassmic.proto.InjectionBackend.AUDIO_POLICY,
+            audioPolicyBackend = cfg.injectionBackend.isAudioPolicyBackend(),
             running = rt.enabled && !rt.safeMode && bootGate.userEnabledAfterBoot(),
             hasFileSource = (rt.currentSourceType == SourceType.FILE && clip != null) || (rt.currentSourceType == SourceType.TTS && rt.durationMs > 0),
             paused = rt.paused,
@@ -109,14 +110,14 @@ class HomeViewModel @Inject constructor(
                 SourceType.LIVE -> "📡"
             },
             playbackPolicy = cfg.playbackPolicy,
-            scopeAllApps = cfg.injectionBackend == io.mo.glassmic.proto.InjectionBackend.AUDIO_POLICY && cfg.audioPolicyAllApps,
+            scopeAllApps = cfg.injectionBackend.isAudioPolicyBackend() && cfg.audioPolicyAllApps,
             policyLabel = when (cfg.playbackPolicy) {
                 ProtoPolicy.SILENCE -> AppLocale.string(context, R.string.home_policy_silence)
                 ProtoPolicy.LOOP -> AppLocale.string(context, R.string.library_policy_loop)
                 ProtoPolicy.REAL_MIC -> AppLocale.string(context, R.string.library_policy_real_mic)
                 else -> AppLocale.string(context, R.string.library_policy_loop)
             },
-            scopeLabel = if (cfg.injectionBackend == io.mo.glassmic.proto.InjectionBackend.AUDIO_POLICY) {
+            scopeLabel = if (cfg.injectionBackend.isAudioPolicyBackend()) {
                 val targets = cfg.audioPolicyTargets()
                 when {
                     cfg.audioPolicyAllApps -> AppLocale.string(context, R.string.scope_all_apps_selected)

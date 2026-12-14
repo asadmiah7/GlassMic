@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        io.mo.glassmic.root.ShizukuHelper.requestPermissionIfNeeded()
         setContent {
             GlassMicTheme {
                 // 状态栏 / 导航栏图标跟随 App 自己的深浅色，而不是系统设置

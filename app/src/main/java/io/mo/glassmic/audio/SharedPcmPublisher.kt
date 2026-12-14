@@ -25,7 +25,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.Closeable
 import java.io.FileOutputStream
+import java.io.OutputStream
+import java.net.Socket
 import java.nio.ByteBuffer
 import java.util.ArrayDeque
 import java.util.concurrent.ConcurrentHashMap
@@ -63,8 +66,8 @@ class SharedPcmPublisher @Inject constructor(
         val pkg: String,
         val sampleRate: Int,
         val channels: Int,
-        val fd: ParcelFileDescriptor,
-        val out: FileOutputStream,
+        val closeable: Closeable,
+        val out: OutputStream,
         val queue: Channel<ByteArray>,
         val converter: Pcm16Converter,
         val framed: Boolean = false,
@@ -266,7 +269,7 @@ class SharedPcmPublisher @Inject constructor(
         }
     }
 
-    /** Xposed 进程通过 ContentProvider 调到这里 */
+    /** Xposed 进程通过 ContentProvider 调到这里：保留原有 FIFO/PFD 传输。 */
     fun attachConsumer(
         consumerPackage: String,
         sampleRate: Int,
@@ -281,8 +284,48 @@ class SharedPcmPublisher @Inject constructor(
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) runCatching {
             android.system.Os.fcntlInt(writeFd.fileDescriptor, 1031 /* F_SETPIPE_SZ */, bufferBytes)
         }
+        return attachConsumerOutput(
+            consumerPackage = consumerPackage,
+            sampleRate = sampleRate,
+            channels = channels,
+            out = FileOutputStream(writeFd.fileDescriptor),
+            closeable = writeFd,
+            queueCapacity = queueCapacity,
+            framed = framed
+        )
+    }
+
+    /** Shizuku transport: writes the same framed PCM packets to an authenticated local socket. */
+    fun attachSocketConsumer(
+        consumerPackage: String,
+        sampleRate: Int,
+        channels: Int,
+        socket: Socket,
+        queueCapacity: Int = 2,
+        framed: Boolean = true
+    ): String {
+        socket.tcpNoDelay = true
+        return attachConsumerOutput(
+            consumerPackage = consumerPackage,
+            sampleRate = sampleRate,
+            channels = channels,
+            out = socket.getOutputStream(),
+            closeable = socket,
+            queueCapacity = queueCapacity,
+            framed = framed
+        )
+    }
+
+    private fun attachConsumerOutput(
+        consumerPackage: String,
+        sampleRate: Int,
+        channels: Int,
+        out: OutputStream,
+        closeable: Closeable,
+        queueCapacity: Int,
+        framed: Boolean
+    ): String {
         val id = buildConsumerId(consumerPackage)
-        val fos = FileOutputStream(writeFd.fileDescriptor)
         // ~320ms 抗调度抖动；溢出由 broadcast 显式处理并计数，不能静默丢片段。
         val queue = Channel<ByteArray>(capacity = queueCapacity)
         val safeSampleRate = sampleRate.coerceIn(MIN_CONSUMER_SAMPLE_RATE, MAX_CONSUMER_SAMPLE_RATE)
@@ -292,8 +335,8 @@ class SharedPcmPublisher @Inject constructor(
             pkg = consumerPackage,
             sampleRate = safeSampleRate,
             channels = safeChannels,
-            fd = writeFd,
-            out = fos,
+            closeable = closeable,
+            out = out,
             queue = queue,
             framed = framed,
             converter = Pcm16Converter(
@@ -703,7 +746,7 @@ class SharedPcmPublisher @Inject constructor(
         consumers.remove(id)?.let { c ->
             runCatching { c.queue.close() }
             runCatching { c.out.close() }
-            runCatching { c.fd.close() }
+            runCatching { c.closeable.close() }
             recordEvent(
                 "consumer_detached",
                 consumerId = c.id,

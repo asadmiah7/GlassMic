@@ -6,9 +6,10 @@
     <string name="backend_title">Injection method</string>
     <string name="backend_lsposed">LSPosed (default)</string>
     <string name="backend_audio_policy">AudioPolicy (Root, experimental)</string>
+    <string name="backend_shizuku">Shizuku (no-root, experimental)</string>
     <string name="backend_switch_hint">Turn off the main switch before changing methods.</string>
     <string name="backend_idle">Inactive (off or using the real microphone)</string>
-    <string name="backend_starting">Requesting Root and starting injection</string>
+    <string name="backend_starting">Starting privileged AudioPolicy service</string>
     <string name="backend_active">Audio route registered</string>
     <string name="backend_stopping">Restoring the microphone</string>
     <string name="backend_failed">Injection failed; no fallback backend is active</string>
@@ -21,8 +22,8 @@
     <string name="backend_no_eligible_apps">No eligible apps: targets must be non-system apps that declare the record audio permission.</string>
     <string name="scope_audio_policy_all_apps">All apps</string>
     <string name="scope_all_apps_selected">All apps</string>
-    <string name="backend_root_error">The Root helper exited before becoming ready. Check Root access and system support.</string>
-    <string name="backend_start_timeout">Root authorization or audio route registration timed out. Check permission and retry.</string>
+    <string name="backend_root_error">The AudioPolicy helper exited before becoming ready. Check Shizuku/Root permissions and system support.</string>
+    <string name="backend_start_timeout">AudioPolicy registration timed out. Check Shizuku/Root permissions and system support, then retry.</string>
     <!-- App basics -->
     <string name="app_name">GlassMic</string>
     <string name="xposed_description">GlassMic - Virtual Microphone Testing Module</string>

@@ -178,14 +178,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.PermissionsPage(
         }
         SectionLabel(stringResource(R.string.onboarding_tag_required))
         GroupCard {
-            PermissionRow(R.string.perm_root_title, permissions.root, { grant(PermKey.Root) },
-                help = if (permissions.root != PermissionStatus.GRANTED) stringResource(R.string.perm_root_hint) else null)
             PermissionRow(R.string.perm_notif_title, permissions.notification, { grant(PermKey.Notification) })
             PermissionRow(R.string.perm_file_title, permissions.fileAccess, { grant(PermKey.File) })
             PermissionRow(R.string.perm_fgs_title, permissions.foregroundService, { grant(PermKey.Fgs) })
         }
         SectionLabel(stringResource(R.string.onboarding_tag_optional))
         GroupCard {
+            PermissionRow(R.string.perm_root_title, permissions.root, { grant(PermKey.Root) },
+                help = if (permissions.root != PermissionStatus.GRANTED) stringResource(R.string.perm_root_hint) else null)
             PermissionRow(R.string.perm_overlay_title, permissions.overlay, { grant(PermKey.Overlay) })
         }
         if (!permissions.safeModeOk) {
