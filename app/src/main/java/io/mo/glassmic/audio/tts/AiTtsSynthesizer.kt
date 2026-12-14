@@ -64,7 +64,7 @@ class AiTtsSynthesizer @Inject constructor(
             // 不检查 enabled：正式路径由 TtsSynthesizerFactory 把关，这里也允许「测试连接」直接调用。
             val ai = runCatching { configStore.current().tts.ai }.getOrNull()
             if (ai == null) {
-                sink.onError("AI TTS 配置缺失")
+                sink.onError("AI TTS configuration is missing")
                 return@launch
             }
             runCatching {
@@ -79,7 +79,7 @@ class AiTtsSynthesizer @Inject constructor(
                 if (it is CancellationException || !isActive) return@onFailure
                 GlassLog.b("Tts") { "AI TTS 失败(${ai.provider}): ${it.message}" }
                 progress.step(str(R.string.tts_step_failed, it.message.orEmpty()))
-                sink.onError("AI TTS 失败: ${it.message}")
+                sink.onError("AI TTS failed: ${it.message}")
             }
         }
     }
@@ -179,7 +179,7 @@ class AiTtsSynthesizer @Inject constructor(
         val root = JSONObject(String(bytes, Charsets.UTF_8))
         val parts = root.optJSONArray("candidates")
             ?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
-            ?: return sink.onError("Gemini 返回无 candidates（检查模型是否支持 TTS）")
+            ?: return sink.onError("Gemini returned no candidates (check whether the model supports TTS)")
         for (i in 0 until parts.length()) {
             val inline = parts.optJSONObject(i)?.optJSONObject("inlineData") ?: continue
             val data = inline.optString("data").takeIf { it.isNotBlank() } ?: continue
@@ -191,7 +191,7 @@ class AiTtsSynthesizer @Inject constructor(
             sink.onDone()
             return
         }
-        sink.onError("Gemini 返回未包含音频数据")
+        sink.onError("Gemini response contains no audio data")
     }
 
     /** Gemini 的 Key 走 x-goog-api-key 头：放在 URL 查询串里会出现在代理、日志和报错信息中。 */
@@ -216,11 +216,11 @@ class AiTtsSynthesizer @Inject constructor(
         when {
             model.contains("voiceclone", ignoreCase = true) -> {
                 val dataUri = cloneSampleDataUri(ai.cloneSamplePath)
-                    ?: return sink.onError("voiceclone 需要先在设置里选择参考音频样本")
+                    ?: return sink.onError("Voice cloning requires a reference audio sample selected in Settings")
                 audioParams.put("voice", dataUri)
             }
             model.contains("voicedesign", ignoreCase = true) -> {
-                if (userContent.isBlank()) return sink.onError("voicedesign 需要在「音色描述」里填写描述文本")
+                if (userContent.isBlank()) return sink.onError("Voice design requires a description in Voice Description")
                 val optimizePreview = if (ai.hasMimoOptimizeTextPreview()) ai.mimoOptimizeTextPreview else true
                 audioParams.put("optimize_text_preview", optimizePreview)
             }
@@ -265,7 +265,7 @@ class AiTtsSynthesizer @Inject constructor(
         val message = root.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
         val b64 = message?.optJSONObject("audio")?.optString("data")?.takeIf { it.isNotBlank() }
             ?: message?.optString("audio")?.takeIf { it.isNotBlank() }
-            ?: return sink.onError("MiMo 返回未包含音频（检查模型/音色是否正确）")
+            ?: return sink.onError("MiMo response contains no audio (check the model and voice)")
         val audio = Base64.decode(b64, Base64.DEFAULT)
         decodeAudio(format, if (ai.sampleRate > 0) ai.sampleRate else 24_000, audio, sink)
     }
@@ -431,14 +431,14 @@ class AiTtsSynthesizer @Inject constructor(
                 sink.onDone()
             }
             "wav" -> emitWav(bytes, sink)
-            else -> sink.onError("暂不支持的音频格式: $format（内置支持 wav / pcm；mp3 等需自行扩展解码）")
+            else -> sink.onError("Unsupported audio format: $format (built-in support: WAV / PCM; other formats require additional decoding)")
         }
     }
 
     /** 解析最简 WAV：定位 fmt/data 子块，取采样率、声道与 PCM 数据。 */
     private fun emitWav(bytes: ByteArray, sink: PcmSink) {
         if (bytes.size < 44 || String(bytes, 0, 4) != "RIFF" || String(bytes, 8, 4) != "WAVE") {
-            sink.onError("返回数据不是合法 WAV")
+            sink.onError("The returned data is not a valid WAV file")
             return
         }
         val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
@@ -464,7 +464,7 @@ class AiTtsSynthesizer @Inject constructor(
             }
             pos = dataStart + chunkSize + (chunkSize and 1) // 子块 2 字节对齐
         }
-        sink.onError("WAV 缺少 data 块")
+        sink.onError("WAV file is missing the data chunk")
     }
 
     // ============ HTTP ============

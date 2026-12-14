@@ -57,7 +57,7 @@ object AppConfigSerializer : Serializer<AppConfig> {
     override suspend fun readFrom(input: InputStream): AppConfig {
         val stored = try { AppConfig.parseFrom(input) }
         catch (e: InvalidProtocolBufferException) {
-            throw CorruptionException("AppConfig 损坏", e)
+            throw CorruptionException("AppConfig is corrupted", e)
         }
         return mapSecrets(stored, SecretCipher::decrypt)
     }

@@ -113,7 +113,7 @@ fun SafeModeScreen(
             GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        info?.reason?.let(::reasonText) ?: "原因：未知",
+                        info?.reason?.let(::reasonText) ?: "Reason: unknown",
                         fontSize = 14.sp, lineHeight = 22.sp, color = t.ink2
                     )
                     info?.occurredAt?.takeIf { it > 0 }?.let { ts ->
@@ -171,11 +171,11 @@ fun SafeModeScreen(
     }
 }
 
-private fun reasonText(r: SafeModeReason): String = "原因：" + when (r) {
-    SafeModeReason.SYSTEM_UI_REPEATED_CRASH -> "30 秒内检测到系统界面异常 2 次以上"
-    SafeModeReason.KEY_SYSTEM_PROC_CRASH -> "30 秒内检测到关键系统进程异常"
-    SafeModeReason.MODULE_INIT_FAILURE -> "模块初始化连续失败"
-    SafeModeReason.AUDIO_ENGINE_CONTINUOUS_FAILURE -> "音频引擎连续异常"
-    SafeModeReason.LAST_BOOT_DID_NOT_EXIT_CLEANLY -> "上次未正常退出"
-    SafeModeReason.USER_EMERGENCY_STOP -> "用户手动紧急停用"
+private fun reasonText(r: SafeModeReason): String = "Reason: " + when (r) {
+    SafeModeReason.SYSTEM_UI_REPEATED_CRASH -> "System UI errors detected at least twice within 30 seconds"
+    SafeModeReason.KEY_SYSTEM_PROC_CRASH -> "Critical system process error detected within 30 seconds"
+    SafeModeReason.MODULE_INIT_FAILURE -> "Module initialization repeatedly failed"
+    SafeModeReason.AUDIO_ENGINE_CONTINUOUS_FAILURE -> "Audio engine repeatedly failed"
+    SafeModeReason.LAST_BOOT_DID_NOT_EXIT_CLEANLY -> "The previous session did not shut down normally"
+    SafeModeReason.USER_EMERGENCY_STOP -> "Manually disabled by the user"
 }

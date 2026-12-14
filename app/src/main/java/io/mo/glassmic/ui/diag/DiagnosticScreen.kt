@@ -91,7 +91,7 @@ fun DiagnosticScreen(
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        runCatching { context.startActivity(Intent.createChooser(send, "导出诊断包")) }
+        runCatching { context.startActivity(Intent.createChooser(send, "Export diagnostic report")) }
         vm.consumeExport()
     }
 
@@ -139,11 +139,11 @@ fun DiagnosticScreen(
                     // 前台服务与运行态
                     val serviceOk = state.runtimeServiceEnabled && state.config.globalSwitch && state.bootGateUnlocked && !state.safeModeActive
                     val serviceText = when {
-                        state.safeModeActive -> "安全模式生效中"
-                        !state.bootGateUnlocked -> "重启保护待解锁"
-                        !state.config.globalSwitch -> "总开关关闭"
-                        !state.runtimeServiceEnabled -> "前台服务未启动"
-                        else -> "正常运行中"
+                        state.safeModeActive -> "Safe mode is active"
+                        !state.bootGateUnlocked -> "Reboot protection is locked"
+                        !state.config.globalSwitch -> "Master switch is off"
+                        !state.runtimeServiceEnabled -> "Foreground service is not running"
+                        else -> "Running normally"
                     }
                     val serviceColor = if (serviceOk) t.ok else t.err
                     DiagRow(
@@ -151,15 +151,15 @@ fun DiagnosticScreen(
                         value = serviceText,
                         valueColor = serviceColor,
                         statusDotColor = serviceColor,
-                        subtitle = if (serviceOk) "运行态正常，可响应 PCM 跨进程传输" else "服务未就绪，录音请求将回退到真麦"
+                        subtitle = if (serviceOk) "Runtime is healthy and can handle cross-process PCM transfer" else "Service is not ready; recording requests will use the real microphone"
                     )
 
                     // 生效范围
                     val scopeText = when (state.config.scopeMode) {
-                        ScopeMode.GLOBAL -> "全系统模式"
-                        ScopeMode.WHITELIST -> "白名单 (${state.config.whitelistCount} 个)"
-                        ScopeMode.BLACKLIST -> "黑名单 (${state.config.blacklistCount} 个)"
-                        else -> "全系统"
+                        ScopeMode.GLOBAL -> "System-wide mode"
+                        ScopeMode.WHITELIST -> "Whitelist (${state.config.whitelistCount})"
+                        ScopeMode.BLACKLIST -> "Blacklist (${state.config.blacklistCount})"
+                        else -> "System-wide"
                     }
                     DiagRow(
                         label = stringResource(R.string.diag_health_scope),
@@ -176,7 +176,7 @@ fun DiagnosticScreen(
                         value = state.audioInfo.displayName,
                         valueColor = sourceColor,
                         statusDotColor = sourceColor,
-                        subtitle = if (hasAudio) "音源类型: ${state.audioInfo.sourceType.name}" else "未选定音频，建议前往音频库导入"
+                        subtitle = if (hasAudio) "Source type: ${state.audioInfo.sourceType.name}" else "No audio selected. Import audio from the library."
                     )
                 }
             }
@@ -204,9 +204,9 @@ fun DiagnosticScreen(
                     )
                     DiagRow(
                         label = stringResource(R.string.diag_device_abi),
-                        value = "arm64-v8a (64位)",
+                        value = "arm64-v8a (64-bit)",
                         valueColor = t.ok,
-                        subtitle = "设备支持: ${state.deviceEnv.abiList.take(32)}…"
+                        subtitle = "Supported ABIs: ${state.deviceEnv.abiList.take(32)}…"
                     )
                     val pssMb = state.deviceEnv.memoryPssKb / 1024.0
                     val heapMb = state.deviceEnv.heapUsedKb / 1024.0
@@ -215,13 +215,13 @@ fun DiagnosticScreen(
                     DiagRow(
                         label = stringResource(R.string.diag_device_memory),
                         value = "PSS: %.1f MB".format(pssMb),
-                        subtitle = "Java 堆: %.1f / %.1f MB (%d%%)".format(heapMb, maxMb, ratioPct)
+                        subtitle = "Java heap: %.1f / %.1f MB (%d%%)".format(heapMb, maxMb, ratioPct)
                     )
                     DiagRow(
                         label = stringResource(R.string.diag_device_visibility),
-                        value = if (state.deviceEnv.visibilityCompat) "已开启 (兼容高版本ROM)" else "关闭 (默认)",
+                        value = if (state.deviceEnv.visibilityCompat) "Enabled (high-version ROM compatibility)" else "Disabled (default)",
                         valueColor = if (state.deviceEnv.visibilityCompat) t.ok else t.ink3,
-                        subtitle = "若模块无效果，可在设置页开启此开关并授权 Root"
+                        subtitle = "If the module has no effect, enable this option in Settings and grant Root access."
                     )
                 }
             }
@@ -262,24 +262,24 @@ fun DiagnosticScreen(
                     if (state.audioInfo.sampleRate > 0) {
                         DiagRow(
                             label = stringResource(R.string.diag_audio_format),
-                            value = "${state.audioInfo.sampleRate} Hz · ${if (state.audioInfo.channels == 2) "立体声" else "单声道"}",
+                            value = "${state.audioInfo.sampleRate} Hz · ${if (state.audioInfo.channels == 2) "Stereo" else "Mono"}",
                             subtitle = "MIME: ${state.audioInfo.mimeType}"
                         )
                     }
                     if (state.audioInfo.durationMs > 0 || state.audioInfo.sizeBytes > 0) {
                         DiagRow(
                             label = stringResource(R.string.diag_audio_duration_size),
-                            value = "%.1f 秒 · %s".format(state.audioInfo.durationMs / 1000.0, formatBytes(state.audioInfo.sizeBytes))
+                            value = "%.1f sec · %s".format(state.audioInfo.durationMs / 1000.0, formatBytes(state.audioInfo.sizeBytes))
                         )
                     }
                     val policyName = when (state.config.playbackPolicy) {
-                        PlaybackPolicy.LOOP -> "循环播放"
-                        PlaybackPolicy.SILENCE -> "播完静音"
-                        PlaybackPolicy.REAL_MIC -> "切回真麦"
-                        else -> "循环"
+                        PlaybackPolicy.LOOP -> "Loop playback"
+                        PlaybackPolicy.SILENCE -> "Mute after playback"
+                        PlaybackPolicy.REAL_MIC -> "Switch to real microphone"
+                        else -> "Loop"
                     }
                     DiagRow(
-                        label = "播放策略",
+                        label = "Playback policy",
                         value = policyName
                     )
                 }
@@ -290,7 +290,7 @@ fun DiagnosticScreen(
                 DiagSection(stringResource(R.string.settings_section_intercept)) {
                     DiagRow(
                         label = stringResource(R.string.settings_intercept_total_reads),
-                        value = "${state.stats.totalReads} 次",
+                        value = "${state.stats.totalReads} reads",
                         isMonoValue = true
                     )
                     DiagRow(
@@ -585,7 +585,7 @@ private fun DecisionItemRow(record: DecisionRecord) {
 private fun DiagButtonRow(
     label: String,
     busy: Boolean = false,
-    busyText: String = "处理中…",
+    busyText: String = "Processing…",
     onClick: () -> Unit
 ) {
     val t = glass

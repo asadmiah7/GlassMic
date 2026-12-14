@@ -95,6 +95,8 @@ public final class AudioPolicyMain {
                 pcmInput = connected.getInputStream();
             } else {
                 pcmSocket = null;
+                System.out.println("READY");
+                System.out.flush();
                 pcmInput = new FileInputStream(args[1]);
             }
             new Thread(() -> {
@@ -109,8 +111,10 @@ public final class AudioPolicyMain {
                     }
                 }
             }, "glassmic-policy-pcm").start();
-            System.out.println("READY");
-            System.out.flush();
+            if (shizukuMode) {
+                System.out.println("READY");
+                System.out.flush();
+            }
             Looper.loop();
         } catch (Throwable error) {
             fail(error);

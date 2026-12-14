@@ -175,7 +175,7 @@ class FloatingWindowService : LifecycleService() {
                     registerReceiver(shortcutReceiver, filter)
                 }
             }.onFailure {
-                GlassLog.b("VolKey") { "注册快捷操作接收器失败: ${it.message}" }
+                GlassLog.b("VolKey") { "Failed to register shortcut receiver: ${it.message}" }
             }.isSuccess
             if (!registered) return
             shortcutArmed = true
@@ -361,7 +361,7 @@ class FloatingWindowService : LifecycleService() {
             }
         }
         runCatching { wm.addView(overlayHost.view, lp) }
-            .onFailure { GlassLog.b("Float") { "addView 失败: ${it.message}" } }
+            .onFailure { GlassLog.b("Float") { "addView failed: ${it.message}" } }
     }
 
     // ============ 手势 / 交互回调 ============
@@ -407,14 +407,14 @@ class FloatingWindowService : LifecycleService() {
         lifecycleScope.launch {
             val ok = playback.setCurrentClip(clipId)
             // 选中后停留在音频库面板，当前项高亮即为反馈
-            if (!ok) GlassLog.b("Float") { "选中片段失败: $clipId" }
+            if (!ok) GlassLog.b("Float") { "Failed to select clip: $clipId" }
         }
     }
 
     private fun onGenerateTts(text: String) {
         lifecycleScope.launch {
             val ok = playback.generateTts(text)
-            if (!ok) GlassLog.b("Float") { "TTS 生成失败（文本为空或引擎不可用）" }
+            if (!ok) GlassLog.b("Float") { "TTS generation failed (text is empty or engine unavailable)" }
         }
     }
 
@@ -424,7 +424,7 @@ class FloatingWindowService : LifecycleService() {
     private fun onPlayTts() {
         ttsPlayJob = lifecycleScope.launch {
             val ok = playback.playGeneratedTts()
-            if (!ok) GlassLog.b("Float") { "TTS 播放失败（尚未生成）" }
+            if (!ok) GlassLog.b("Float") { "TTS playback failed (nothing has been generated)" }
         }
     }
 

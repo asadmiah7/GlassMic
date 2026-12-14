@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backend_ksu">KernelSU module</string>
-    <string name="ksu_hint">Requires Root, Zygisk, and the GlassMic module. When switching from LSPosed, clear its scope and restart the target apps.</string>
+    <string name="ksu_hint">Requires Root, Zygisk, and the Asad Audio module. When switching from LSPosed, clear its scope and restart the target apps.</string>
     <string name="ksu_library">Module audio library</string>
     <string name="ksu_connect">Connect module</string>
     <string name="ksu_disconnect">Restore mic &amp; disconnect</string>

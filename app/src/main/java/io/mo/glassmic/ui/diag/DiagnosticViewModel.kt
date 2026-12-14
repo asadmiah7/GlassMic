@@ -293,7 +293,7 @@ class DiagnosticViewModel @Inject constructor(
         _exportError.value = null
         runCatching { bundler.export() }
             .onSuccess { _exportedUri.value = bundler.shareUri(it) }
-            .onFailure { _exportError.value = it.message ?: "导出失败" }
+            .onFailure { _exportError.value = it.message ?: "Export failed" }
         _exporting.value = false
     }
 
@@ -303,7 +303,7 @@ class DiagnosticViewModel @Inject constructor(
         _exportError.value = null
         runCatching { audioTapStore.export() }
             .onSuccess { _exportedUri.value = bundler.shareUri(it) }
-            .onFailure { _exportError.value = it.message ?: "导出失败" }
+            .onFailure { _exportError.value = it.message ?: "Export failed" }
         _exporting.value = false
     }
 

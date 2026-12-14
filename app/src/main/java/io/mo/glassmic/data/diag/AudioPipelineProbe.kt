@@ -49,7 +49,7 @@ class AudioPipelineProbe @Inject constructor(
                 .getOrNull()
                 ?: return@withContext Result(
                     ok = false, bytesRead = 0, durationMs = 0, rms = 0.0,
-                    message = "无法打开 PCM 通道（可能没选音频或 Provider 未启动）",
+                    message = "Unable to open PCM channel (no audio selected or Provider not started)",
                     pcmData = null,
                     sampleRate = sampleRate,
                     channels = channels
@@ -87,10 +87,10 @@ class AudioPipelineProbe @Inject constructor(
             val rmsValue = if (samples > 0) sqrt(rms / samples) else 0.0
             val ok = total > 0 && outcome == true
             val msg = when {
-                outcome == null -> "读取超时"
-                total == 0 -> "未读取到任何字节（管线没数据）"
-                rmsValue < 1.0 -> "管线通，但全是静音（请检查是否选了音频源）"
-                else -> "管线正常"
+                outcome == null -> "Read timed out"
+                total == 0 -> "No bytes read (pipeline has no data)"
+                rmsValue < 1.0 -> "Pipeline is connected but silent (check the selected audio source)"
+                else -> "Pipeline is working normally"
             }
             GlassLog.b("Probe") {
                 "probe ok=$ok bytes=$total elapsed=${elapsed}ms rms=${"%.1f".format(rmsValue)}"

@@ -78,7 +78,7 @@ class GlassForegroundService : LifecycleService() {
                 GlassLog.b("FgService") { "restored persisted audio source" }
             }
         }
-        GlassLog.b("FgService") { "前台服务启动，常驻通知已显示" }
+        GlassLog.b("FgService") { "Foreground service started; persistent notification displayed" }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -103,7 +103,7 @@ class GlassForegroundService : LifecycleService() {
         ProviderGate.disable(this)
         // 清理运行哨兵——表示本次正常退出
         runCatching { File(filesDir, Constants.RUNNING_SENTINEL).delete() }
-        GlassLog.b("FgService") { "前台服务已停止" }
+        GlassLog.b("FgService") { "Foreground service stopped" }
         super.onDestroy()
     }
 
@@ -118,7 +118,7 @@ class GlassForegroundService : LifecycleService() {
     private fun startForegroundCompat() {
         if (Build.VERSION.SDK_INT < 34) {
             runCatching { startForeground(Constants.NOTIF_ID, buildNotification()) }
-                .onFailure { GlassLog.b("FgService") { "startForeground 失败: ${it.message}" } }
+                .onFailure { GlassLog.b("FgService") { "startForeground failed: ${it.message}" } }
             return
         }
 
@@ -138,11 +138,11 @@ class GlassForegroundService : LifecycleService() {
                 startForeground(Constants.NOTIF_ID, buildNotification(), type)
                 return
             } catch (t: Throwable) {
-                GlassLog.b("FgService") { "startForeground type=$type 失败: ${t.message}" }
+                GlassLog.b("FgService") { "startForeground type=$type failed: ${t.message}" }
             }
         }
         runCatching { startForeground(Constants.NOTIF_ID, buildNotification()) }
-            .onFailure { GlassLog.b("FgService") { "startForeground 兜底失败: ${it.message}" } }
+            .onFailure { GlassLog.b("FgService") { "Fallback startForeground failed: ${it.message}" } }
     }
 
     private fun hasRecordAudioPermission(): Boolean =

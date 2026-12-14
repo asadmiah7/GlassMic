@@ -239,7 +239,7 @@ class SettingsViewModel @Inject constructor(
     /** 导入自定义悬浮球图标：复制到私有目录并持久化相对路径。传 null 表示清除，回退默认图标。 */
     fun setFloatingIcon(uri: Uri?) = viewModelScope.launch {
         val relPath = if (uri == null) "" else floatingIconStore.importIcon(uri) ?: run {
-            _iconError.value = "图标导入失败"
+            _iconError.value = "Icon import failed"
             return@launch
         }
         configStore.update { it.setFloatingWindow(it.floatingWindow.toBuilder().setCustomIconPath(relPath)) }
@@ -263,7 +263,7 @@ class SettingsViewModel @Inject constructor(
 
     // ============ 快捷操作 ============
     /**
-     * 音量键双击快捷操作。开关只写配置——实际布防由悬浮窗服务在运行期间同步给 Xposed 侧，
+     * 音量键双击快捷操作。开关write-only配置——实际布防由悬浮窗服务在运行期间同步给 Xposed 侧，
      * 悬浮窗没开时这里打开也不会拦任何按键。
      */
     fun setVolumeKeysEnabled(enabled: Boolean) = viewModelScope.launch {

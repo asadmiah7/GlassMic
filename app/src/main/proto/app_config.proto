@@ -93,7 +93,7 @@ message TtsConfig {
   // 系统 TTS 参数
   float speech_rate = 1;   // 语速，0 视为 1.0
   float pitch = 2;         // 音调，0 视为 1.0
-  string voice = 3;        // 系统语音 / locale（如 zh-CN），空则用引擎默认
+  string voice = 3;        // System voice / locale (e.g. bn-BD); empty uses engine default
 
   // AI TTS（在线合成）——暂时隐藏，仅预留接口与配置
   TtsAiConfig ai = 4;
@@ -210,7 +210,7 @@ enum ThemeMode {
 
 enum AppLanguage {
   SYSTEM = 0;
-  ZH = 1;
+  BN = 1;
   EN = 2;
 }
 

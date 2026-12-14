@@ -19,7 +19,7 @@ android {
         versionCode = 39
         versionName = "1.5.3"
         // 只打包中英文资源；resourceConfigurations 在 AGP 9 新 DSL 中已弃用，改用 localeFilters
-        androidResources.localeFilters += listOf("zh-rCN", "en")
+        androidResources.localeFilters += listOf("bn-rBD", "en")
     }
 
     buildTypes {

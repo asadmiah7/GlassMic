@@ -51,7 +51,7 @@ class FloatingIconStore @Inject constructor(
             squared.recycle()
             "floating/$name"
         }.onFailure {
-            GlassLog.b("FloatingIcon") { "图标导入失败: ${it.message}" }
+            GlassLog.b("FloatingIcon") { "图标Import failed: ${it.message}" }
         }.getOrNull()
     }
 

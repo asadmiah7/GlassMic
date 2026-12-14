@@ -113,7 +113,7 @@ class WaveformOverlayService : LifecycleService() {
                                 chunk.copyInto(ring, ring.size - n, 0, n)
                             }
                         }
-                        samples = ring.copyOf()  // 新数组引用触发重绘
+                        samples = ring.copyOf()  // New array reference triggers redraw
                     }
                 }
                 WaveformOverlay(
@@ -125,7 +125,7 @@ class WaveformOverlayService : LifecycleService() {
             }
         }
         runCatching { wm.addView(overlayHost.view, lp) }
-            .onFailure { GlassLog.b("Waveform") { "addView 失败: ${it.message}" } }
+            .onFailure { GlassLog.b("Waveform") { "addView failed: ${it.message}" } }
     }
 
     private fun onDragBy(dx: Float, dy: Float) {

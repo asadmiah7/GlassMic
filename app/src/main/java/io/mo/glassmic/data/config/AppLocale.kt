@@ -52,13 +52,13 @@ object AppLocale {
     }
 
     private fun toLocaleList(language: AppLanguage): LocaleListCompat = when (language) {
-        AppLanguage.ZH -> LocaleListCompat.forLanguageTags("zh-CN")
+        AppLanguage.BN -> LocaleListCompat.forLanguageTags("bn-BD")
         AppLanguage.EN -> LocaleListCompat.forLanguageTags("en")
         else -> LocaleListCompat.getEmptyLocaleList()
     }
 
     private fun toLocale(language: AppLanguage): Locale? = when (language) {
-        AppLanguage.ZH -> Locale.SIMPLIFIED_CHINESE
+        AppLanguage.BN -> Locale.forLanguageTag("bn-BD")
         AppLanguage.EN -> Locale.ENGLISH
         else -> null
     }

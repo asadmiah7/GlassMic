@@ -128,10 +128,10 @@ class AudioTapStore @Inject constructor(
                 zip.putNextEntry(ZipEntry("index.json"))
                 zip.write(JSONObject().apply {
                     put("generated_at", System.currentTimeMillis())
-                    put("note", "WAV 为交给目标 App 回调前的 PCM（转 PCM16），按样本拼接，不保留实际交付间隔；" +
-                        "WAV 连贯不能排除时序问题。timing_file 为逐记录时间戳，timing 为间隔统计；" +
-                        "gaps=GlassMic 补零；stalls=间隔超过上一块时长 50ms；tap_loss=抓取丢失，非交付断音。" +
-                        "间隔偏差不等同于丢音，也可能是系统批量回调。wav_ms 为该流 WAV 内的位置。")
+                    put("note", "WAV contains PCM converted to PCM16 before callback delivery to the target app. Samples are concatenated; actual delivery timing is not preserved. " +
+                        "A continuous WAV does not rule out timing issues. timing_file contains per-record timestamps; timing contains interval statistics. " +
+                        "gaps=zero-filled by Asad Audio; stalls=interval exceeds previous block duration by 50ms; tap_loss=capture loss, not delivery dropout. " +
+                        "An interval deviation does not necessarily mean audio loss; the system may deliver callbacks in batches. wav_ms is the position within this stream's WAV file.")
                     put("files", index)
                 }.toString(2).toByteArray(Charsets.UTF_8))
                 zip.closeEntry()

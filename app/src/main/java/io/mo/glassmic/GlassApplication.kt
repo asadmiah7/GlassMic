@@ -76,14 +76,14 @@ class GlassApplication : Application() {
         fairMemory.onSystemLowMemory()
     }
 
-    // 首次启动按系统语言自动决定默认语言（中文→中文，其余→英文），之后由用户在设置里显式选择。
+    // On first launch, follow Bangla system language; otherwise default to English.
     private fun applyLanguagePreference() {
         val appearance = runBlocking { configStore.current() }.appearance
         val resolved = if (appearance.languageResolved) {
             appearance.language
         } else {
-            val systemIsChinese = Locale.getDefault().language == "zh"
-            val detected = if (systemIsChinese) AppLanguage.ZH else AppLanguage.EN
+            val systemIsBangla = Locale.getDefault().language == "bn"
+            val detected = if (systemIsBangla) AppLanguage.BN else AppLanguage.EN
             runBlocking {
                 configStore.update {
                     it.setAppearance(it.appearance.toBuilder().setLanguage(detected).setLanguageResolved(true))

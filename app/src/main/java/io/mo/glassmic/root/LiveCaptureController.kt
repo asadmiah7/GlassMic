@@ -108,9 +108,9 @@ class LiveCaptureController @Inject constructor(
         try {
             val app = context.packageManager.getApplicationInfo(packageName, 0)
             require(app.uid % 100000 >= 10000 && app.uid != android.os.Process.myUid()) {
-                "不支持抓取系统进程或 GlassMic 自身"
+                "Capturing system processes or Asad Audio itself is not supported"
             }
-            if (app.flags and ApplicationInfo.FLAG_INSTALLED == 0) throw IOException("应用未安装")
+            if (app.flags and ApplicationInfo.FLAG_INSTALLED == 0) throw IOException("Application is not installed")
             val opened = start(app.uid, render, packageName, moduleSession)
             session = opened
             withTimeout(START_TIMEOUT_MS) { opened.ready.await() }
@@ -121,7 +121,7 @@ class LiveCaptureController @Inject constructor(
         } catch (error: Throwable) {
             closeLocked()
             val message = when (error) {
-                is TimeoutCancellationException -> "root 抓取进程启动超时"
+                is TimeoutCancellationException -> "Root capture process startup timed out"
                 else -> error.message ?: error.javaClass.simpleName
             }
             publish(LivePhase.ERROR, packageName, message)
@@ -207,14 +207,14 @@ class LiveCaptureController @Inject constructor(
                     }
                 }
                 if (!current.ready.isCompleted) current.ready.completeExceptionally(
-                    IOException("root 抓取进程已退出（未授权 root？）"))
+                    IOException("Root capture process exited (Root authorization may be missing)"))
             } catch (error: IOException) {
                 current.error = error.message
                 current.ready.completeExceptionally(error)
             }
             // 进程在运行中途退出：反映到状态上，音源继续输出静音
             if (!current.closed) {
-                publish(LivePhase.ERROR, current.source.packageName, current.error ?: "root 抓取进程已退出")
+                publish(LivePhase.ERROR, current.source.packageName, current.error ?: "Root capture process exited")
             }
         }
         return current

@@ -205,8 +205,8 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { importer.importFromUri(uri, groupId) }
                 .onFailure {
-                    GlassLog.b("Library") { "导入失败: ${it.message}" }
-                    _error.value = it.message ?: "未知错误"
+                    GlassLog.b("Library") { "Import failed: ${it.message}" }
+                    _error.value = it.message ?: "Unknown error"
                 }
         }
     }
@@ -217,8 +217,8 @@ class LibraryViewModel @Inject constructor(
             uris.forEach { uri ->
                 runCatching { importer.importFromUri(uri, groupId) }
                     .onFailure {
-                        GlassLog.b("Library") { "导入失败 $uri: ${it.message}" }
-                        _error.value = it.message ?: "未知错误"
+                        GlassLog.b("Library") { "Import failed $uri: ${it.message}" }
+                        _error.value = it.message ?: "Unknown error"
                     }
             }
         }

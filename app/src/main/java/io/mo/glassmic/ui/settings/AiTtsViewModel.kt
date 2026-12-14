@@ -325,7 +325,7 @@ class AiTtsViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val ok = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { out -> writeWav(out, pcm, sr, ch) }
-                    ?: error("无法打开输出流")
+                    ?: error("Unable to open output stream")
             }.isSuccess
             _saveMessage.value = AppLocale.string(context, if (ok) R.string.ai_tts_saved else R.string.ai_tts_save_failed)
         }

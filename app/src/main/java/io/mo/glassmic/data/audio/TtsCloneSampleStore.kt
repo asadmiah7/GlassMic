@@ -67,7 +67,7 @@ class TtsCloneSampleStore @Inject constructor(
             }
             SampleImport.Ok("tts/${out.name}")
         }.getOrElse {
-            GlassLog.b("TtsClone") { "参考音频导入失败: ${it.message}" }
+            GlassLog.b("TtsClone") { "参考音频Import failed: ${it.message}" }
             SampleImport.Err("参考音频导入失败：${it.message}")
         }
     }

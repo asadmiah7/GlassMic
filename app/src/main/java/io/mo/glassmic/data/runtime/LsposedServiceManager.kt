@@ -75,7 +75,7 @@ class LsposedServiceManager @Inject constructor(
      * Xposed 侧（system_server 里的 SystemVisibilityHook / VolumeKeyHook）通过 libxposed 的
      * `getRemotePreferences()` 读取，数据存在 LSPosed 框架里，**只能**经由 [XposedService] 写入；
      * App 自己 `getSharedPreferences(MODE_WORLD_READABLE)` 写的本地文件对它不可见。
-     * 此前只写本地文件，导致 system_server 读到的可见性白名单恒为空，HMA 隐藏 GlassMic 的
+     * 此前write-only本地文件，导致 system_server 读到的可见性白名单恒为空，HMA 隐藏 GlassMic 的
      * App（微信、Telegram 等）拿不到 Provider。
      *
      * 本地文件仍是 App 侧的唯一数据源（UI 回显、token 校验都读它），这里只做单向镜像。

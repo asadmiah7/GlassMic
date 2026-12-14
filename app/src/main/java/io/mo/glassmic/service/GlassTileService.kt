@@ -60,7 +60,7 @@ class GlassTileService : TileService() {
 
     private suspend fun enableMaster() {
         if (safeModeRepo.isActive()) {
-            GlassLog.b("Tile") { "安全模式下拒绝开启" }
+            GlassLog.b("Tile") { "Activation refused in safe mode" }
             updateTile()
             return
         }
@@ -78,7 +78,7 @@ class GlassTileService : TileService() {
     private fun showFloatingWindow() {
         if (runtime.value.floatingWindowVisible) return
         if (!Settings.canDrawOverlays(applicationContext)) {
-            GlassLog.b("Tile") { "缺少悬浮窗权限，跳过悬浮窗开启" }
+            GlassLog.b("Tile") { "Overlay permission missing; skipping overlay activation" }
             return
         }
         FloatingWindowService.start(applicationContext)

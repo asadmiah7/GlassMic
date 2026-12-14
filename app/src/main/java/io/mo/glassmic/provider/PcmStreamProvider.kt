@@ -51,11 +51,11 @@ class PcmStreamProvider : ContentProvider() {
         val callerPkg = callingPackage ?: "unknown"
         if (uri.path == "/tap") {
             // 调试回放抓取：仅 DEBUG 日志级别下接受，否则抛 FileNotFoundException 让 hook 侧退避。
-            require(mode == "w") { "tap 只支持只写" }
+            require(mode == "w") { "tap 只支持write-only" }
             val pid = uri.getQueryParameter("pid")?.toIntOrNull() ?: 0
             return entryPoint().audioTapStore().openSink(callerPkg, pid)
         }
-        require(mode == "r") { "PcmStreamProvider 只支持只读" }
+        require(mode == "r") { "PcmStreamProvider 只支持read-only" }
         // 参数来自其他进程，必须钳到转换器能安全处理的范围，否则一个极大的 sr/ch 就能
         // 让 Pcm16Converter 分配巨量内存把本进程打崩。
         val sampleRate = (uri.getQueryParameter("sr")?.toIntOrNull() ?: 48000)

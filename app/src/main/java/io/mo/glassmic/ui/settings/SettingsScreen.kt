@@ -184,7 +184,7 @@ fun SettingsScreen(
                     Segmented(
                         options = listOf(
                             AppLanguage.SYSTEM to stringResource(R.string.settings_language_follow),
-                            AppLanguage.ZH to stringResource(R.string.settings_language_zh),
+                            AppLanguage.BN to stringResource(R.string.settings_language_bn),
                             AppLanguage.EN to stringResource(R.string.settings_language_en)
                         ),
                         selected = if (cfg.appearance.language == AppLanguage.UNRECOGNIZED) AppLanguage.SYSTEM else cfg.appearance.language,

@@ -42,47 +42,47 @@ class EffectiveSourceResolver @Inject constructor(
     private fun resolveInternal(callerPackage: String, forAudioPolicy: Boolean): Triple<SourceType, String, String> {
         // 1. 安全模式
         if (safeMode.isActive()) {
-            return Triple(SourceType.REAL_MIC, "SAFE_MODE", "安全模式已激活 (Safe mode active)")
+            return Triple(SourceType.REAL_MIC, "SAFE_MODE", "Safe mode active")
         }
         // 2. 重启后默认关闭
         if (!bootGate.userEnabledAfterBoot()) {
-            return Triple(SourceType.REAL_MIC, "BOOT_GATE_LOCKED", "设备重启后保护未解锁 (Boot gate locked)")
+            return Triple(SourceType.REAL_MIC, "BOOT_GATE_LOCKED", "Boot protection is still locked after reboot (Boot gate locked)")
         }
         // 3. 首次启动门禁
         val snap = configStore.snapshotBlocking()
         // Both backends share the same gates, but only the selected backend may replace PCM.
         if (!snap.handlesInAppBackend(forAudioPolicy)) {
-            return Triple(SourceType.REAL_MIC, "OTHER_BACKEND", "由另一注入后端处理 (Other backend selected)")
+            return Triple(SourceType.REAL_MIC, "OTHER_BACKEND", "Handled by another injection backend (Other backend selected)")
         }
         if (!snap.onboardingCompleted) {
-            return Triple(SourceType.REAL_MIC, "ONBOARDING_INCOMPLETE", "首次引导未完成 (Onboarding incomplete)")
+            return Triple(SourceType.REAL_MIC, "ONBOARDING_INCOMPLETE", "Initial setup is incomplete (Onboarding incomplete)")
         }
         // 4. 全局总开关
         if (!snap.globalSwitch) {
-            return Triple(SourceType.REAL_MIC, "GLOBAL_SWITCH_OFF", "全局总开关已关闭 (Global switch off)")
+            return Triple(SourceType.REAL_MIC, "GLOBAL_SWITCH_OFF", "Global switch is off (Global switch off)")
         }
         // 5. 不 hook 自己
         if (callerPackage == Constants.APP_PACKAGE) {
-            return Triple(SourceType.REAL_MIC, "SELF_PACKAGE", "跳过本模块自身进程 (Self package skip)")
+            return Triple(SourceType.REAL_MIC, "SELF_PACKAGE", "Skipping this module's own process (Self package skip)")
         }
         // 6. 生效范围
         val inScope = if (forAudioPolicy) callerPackage.isNotBlank() &&
                 (snap.audioPolicyAllApps || callerPackage in snap.audioPolicyPackages)
             else ScopeMatcher.matches(callerPackage, snap)
         if (!inScope) {
-            return Triple(SourceType.REAL_MIC, "SCOPE_FILTERED", "未命中生效范围/白名单 (Scope filtered)")
+            return Triple(SourceType.REAL_MIC, "SCOPE_FILTERED", "Not included in the active scope or allowlist (Scope filtered)")
         }
         // 7. 前台服务 / 运行态必须仍然开启
         val rt = runtime.value
         if (!rt.enabled) {
-            return Triple(SourceType.REAL_MIC, "SERVICE_DISABLED", "运行态/前台服务未启动 (Service disabled)")
+            return Triple(SourceType.REAL_MIC, "SERVICE_DISABLED", "Runtime or foreground service is not running (Service disabled)")
         }
         // 8. 当前运行态决定的音源
         val eff = when (rt.currentSourceType) {
             SourceType.TTS, SourceType.LIVE -> SourceType.FILE
             else -> rt.currentSourceType
         }
-        return Triple(eff, "INTERCEPT_OK", "已选择音源 (${eff.name})，实际替换请查看拦截统计")
+        return Triple(eff, "INTERCEPT_OK", "Source selected (${eff.name}); check interception statistics to verify actual replacement")
     }
 
     fun getRecentDecisions(): List<DecisionRecord> = history.recent()

@@ -45,8 +45,8 @@ class SystemTtsSynthesizer @Inject constructor(
             }
         } else {
             initFailed = true
-            GlassLog.b("Tts") { "系统 TTS 初始化失败: status=$status" }
-            pending?.let { (_, sink) -> sink.onError("系统 TTS 初始化失败") }
+            GlassLog.b("Tts") { "System TTS initialization failed: status=$status" }
+            pending?.let { (_, sink) -> sink.onError("System TTS initialization failed") }
             pending = null
         }
     }.apply {
@@ -75,16 +75,16 @@ class SystemTtsSynthesizer @Inject constructor(
             }
 
             @Suppress("OVERRIDE_DEPRECATION")
-            override fun onError(utteranceId: String?) = failUtterance(utteranceId, "合成错误")
+            override fun onError(utteranceId: String?) = failUtterance(utteranceId, "Synthesis error")
 
             override fun onError(utteranceId: String?, errorCode: Int) =
-                failUtterance(utteranceId, "合成错误 code=$errorCode")
+                failUtterance(utteranceId, "Synthesis error code=$errorCode")
         })
     }
 
     override fun synthesize(request: TtsRequest, sink: PcmSink) {
         if (initFailed) {
-            sink.onError("系统 TTS 不可用")
+            sink.onError("System TTS is unavailable")
             return
         }
         if (!ready) {
@@ -92,7 +92,7 @@ class SystemTtsSynthesizer @Inject constructor(
             return
         }
         if (request.text.isBlank()) {
-            sink.onError("文本为空")
+            sink.onError("Text is empty")
             return
         }
 
@@ -118,7 +118,7 @@ class SystemTtsSynthesizer @Inject constructor(
         if (result != TextToSpeech.SUCCESS) {
             sinks.remove(id)
             cleanupFile(id)
-            sink.onError("合成启动失败")
+            sink.onError("Failed to start synthesis")
         }
     }
 
