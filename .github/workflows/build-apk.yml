@@ -76,7 +76,7 @@ jobs:
           "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/glassmic-aligned.apk"
           "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/glassmic-aligned.apk"
           "$tools/apksigner" verify --verbose --print-certs "$apk" > dist/signature.txt
-          grep -F 'Signer #1 certificate SHA-256 digest: 20e354f32bda7574dcc747150e4f5a267a2d3bca50eb4656a3be7380cd4f96bc' dist/signature.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: e0c0d6a5d14c5571b80a5c3b9309318316dcfabed7ba6f25217640196fb3ec82' dist/signature.txt
           "$tools/zipalign" -c -P 16 4 "$apk"
           (cd dist && sha256sum "GlassMic-$version-release.apk" > SHA256SUMS.txt)
           printf 'versionName=%s\nversionCode=%s\ncommit=%s\nworkflow=%s/%s/actions/runs/%s\n' "$version" "$version_code" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > dist/build-info.txt
